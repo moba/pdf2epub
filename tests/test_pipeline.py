@@ -412,6 +412,35 @@ class TestKapitelSprache(unittest.TestCase):
                 self.assertIn(b'lang="en"', z.read(en))
 
 
+class TestMathML(unittest.TestCase):
+    """$$…$$ must become block MathML (display="block"), $…$ inline MathML."""
+
+    def test_display_als_eigener_absatz_ist_block(self):
+        from modules.mark2epub import convert_math_to_mathml
+        out = convert_math_to_mathml("<p>$$\\frac{a}{b}$$</p>")
+        self.assertIn('<div class="math-display">', out)
+        self.assertIn('display="block"', out)
+        self.assertNotIn('display="inline"', out)
+
+    def test_display_im_fliesstext_ist_block(self):
+        from modules.mark2epub import convert_math_to_mathml
+        out = convert_math_to_mathml("<p>Also $$x^2$$ hier.</p>")
+        self.assertIn('<span class="math-display">', out)
+        self.assertIn('display="block"', out)
+
+    def test_inline_bleibt_inline(self):
+        from modules.mark2epub import convert_math_to_mathml
+        out = convert_math_to_mathml("<p>Mit $E = mc^2$ im Text.</p>")
+        self.assertIn('<span class="math-inline">', out)
+        self.assertIn('display="inline"', out)
+        self.assertNotIn('display="block"', out)
+
+    def test_code_wird_nicht_umgewandelt(self):
+        from modules.mark2epub import convert_math_to_mathml
+        src = "<pre><code>echo $$HOME and $PATH</code></pre>"
+        self.assertEqual(convert_math_to_mathml(src), src)
+
+
 class TestBildkompression(unittest.TestCase):
 
     def test_standard_bleibt_bei_1800(self):

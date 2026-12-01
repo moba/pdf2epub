@@ -693,21 +693,23 @@ def convert_math_to_mathml(html_text: str) -> str:
 
     masked = re.sub(r'<pre[\s\S]*?</pre>|<code[\s\S]*?</code>', mask, html_text, flags=re.DOTALL)
 
-    def try_convert(latex):
+    def try_convert(latex, display="inline"):
+        # display="block" makes reading systems render $$...$$ as a centred
+        # display formula; without it the MathML says display="inline".
         try:
-            return latex2mathml.converter.convert(latex)
+            return latex2mathml.converter.convert(latex, display=display)
         except Exception:
             return None
 
     # Standalone display math that Markdown wrapped in <p>: replace the whole
     # paragraph to avoid invalid XHTML like <p><div>...</div></p>
     def replace_display_paragraph(m):
-        mathml = try_convert(m.group(1))
+        mathml = try_convert(m.group(1), display="block")
         return f'<div class="math-display">{mathml}</div>' if mathml else m.group(0)
 
     # Remaining $$...$$ (inside phrasing content): use <span> to stay valid
     def replace_display_inline(m):
-        mathml = try_convert(m.group(1))
+        mathml = try_convert(m.group(1), display="block")
         return f'<span class="math-display">{mathml}</span>' if mathml else m.group(0)
 
     # Inline $...$
